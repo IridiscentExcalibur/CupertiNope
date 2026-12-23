@@ -28,7 +28,7 @@ Follow the installation instructions provided with the release.
 
 ## Development Status
 
-<kbd>v0.0.1-alpha</kbd>
+<kbd>v0.0.3-alpha</kbd>
 
 Cupertinope is currently in early alpha development.
 
