@@ -1,0 +1,20 @@
+// Group-chat rows carry hidden text ("Group chat: " + a hidden copy of the name): the name must show once, and the chat must open.
+const{app,BrowserWindow,session}=require('electron'),http=require('http'),fs=require('fs'),path=require('path'),root=path.join(__dirname,'..');
+const html=fs.readFileSync(path.join(__dirname,'mock.html'));
+const srv=http.createServer((q,r)=>{r.setHeader('content-type','text/html');r.end(String(html).replace('/*MODE*/','window.__MODE="noanchor";'))});
+process.env.MSGR_URL='http://localhost:18768/messages/';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));let F=0;const ok=(n,c,x='')=>{if(!c)F++;console.log((c?'PASS ':'FAIL ')+n+(c?'':'  -> '+x))};
+const until=async(f,ms=9000)=>{const t=Date.now();while(Date.now()-t<ms){try{const v=await f();if(v)return v}catch(e){}await sleep(150)}return null};
+app.whenReady().then(async()=>{await new Promise(r=>srv.listen(18768,r));await session.fromPartition('persist:messenger').clearStorageData();
+ const main=new BrowserWindow({width:1100,height:700,show:true,webPreferences:{contextIsolation:true,preload:path.join(root,'preload.js')}});
+ const M=require(path.join(root,'messenger.js'));M.init(()=>main);await main.loadFile(path.join(root,'renderer','index.html'));
+ const R=s=>main.webContents.executeJavaScript(s),H=s=>M.win().webContents.executeJavaScript(s);
+ await until(()=>M.win().isVisible());await H("document.getElementById('loginbtn').click()");
+ await until(async()=>(await R("S.cs.filter(c=>c.tid&&c.tid.startsWith('n:')).length"))>=4);
+ const names=await R("S.cs.filter(c=>c.tid).map(c=>c.name).sort().join(' | ')");
+ ok('group chat name shows once, with no hidden "Group chat:" label',names.includes('Weekend Crew')&&!/Group ?chat|CrewWeekend|Weekend CrewWeekend/i.test(names),names);
+ await R("op(S.cs.find(c=>/Weekend/.test(c.name)).id)");
+ ok('group chat opens and loads its messages',await until(async()=>await R("(()=>{const c=S.cs.find(c=>/Weekend/.test(c.name));return c.hist==1&&c.msgs.some(m=>dec(m.html||'')=='group hello')&&c.msgs.some(m=>dec(m.html||'')=='hi crew')})()"),12000),await R("JSON.stringify(S.cs.find(c=>/Weekend/.test(c.name)).msgs.map(m=>m.t=='sys'?m.tx:dec(m.html||'')))"));
+ await R("$('#in').textContent='sent to the crew';inp();send();1");
+ ok('sending to the group chat works',await until(async()=>(await H('window.__sent')).includes('sent to the crew'),12000));
+ app.exit(F?1:0)});

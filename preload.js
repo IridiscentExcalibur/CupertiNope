@@ -1,0 +1,12 @@
+const{contextBridge,ipcRenderer}=require('electron');
+contextBridge.exposeInMainWorld('msgr',{
+  onEvent:cb=>{ipcRenderer.on('msgr:event',(_e,p)=>cb(p))},
+  send:(tid,text,ref)=>ipcRenderer.invoke('msgr:cmd',{type:'send',tid:String(tid),text:String(text),ref:String(ref)}),
+  older:tid=>ipcRenderer.invoke('msgr:cmd',{type:'older',tid:String(tid)}),
+  open:tid=>ipcRenderer.invoke('msgr:cmd',{type:'open',tid:String(tid)}),
+  diag:()=>ipcRenderer.invoke('msgr:cmd',{type:'diag'}),
+  refresh:()=>ipcRenderer.invoke('msgr:cmd',{type:'list'}),
+  reload:()=>ipcRenderer.invoke('msgr:reload'),
+  login:()=>ipcRenderer.invoke('msgr:login'),
+  link:url=>ipcRenderer.invoke('msgr:link',String(url)),
+  status:()=>ipcRenderer.invoke('msgr:status')});

@@ -1,0 +1,38 @@
+<!doctype html><meta charset="utf-8"><title>mock facebook messages</title>
+<style>body{margin:0;font:14px sans-serif}nav{width:260px;border-right:1px solid #ccc}nav a{display:block;padding:8px;color:#000;text-decoration:none}nav a span{display:block}main{flex:1;display:flex;flex-direction:column;height:100vh}#rows{flex:1;overflow:auto}[role=row]{display:flex;padding:2px 8px}[role=row].me{justify-content:flex-end}.b{background:#eee;border-radius:12px;padding:6px 10px;max-width:60%;white-space:pre-wrap}[role=row].me .b{background:#0a84ff;color:#fff}#box{border:1px solid #888;min-height:30px;margin:8px;padding:6px}</style>
+<div id="app"></div>
+<script>/*MODE*/</script>
+<script>
+const MODE=window.__MODE||'normal';
+const DB=MODE=='abs'?{'200':{name:'Carol Abs',msgs:[['t','Absolute link hello']]}}:{'100':{name:'Alice Mock',msgs:[['Today 10:21'],['t','Hey, are you free later?'],['m','Yes, after 5'],['t','Great, see you then']]},'101':{name:'Bob Mock',msgs:[['t','Did you see the game?']]}};
+window.__sent=[];const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const li=()=>localStorage.getItem('li')=='1',tid=()=>(location.pathname.match(/\/t\/([^/]+)/)||[])[1];
+const prev=d=>{const m=d.msgs.filter(x=>x.length==2).pop();return m?((m[0]=='m'?'You: ':'')+m[1]):''};
+function render(){const a=document.getElementById('app');
+ if(!li()){a.innerHTML='<form onsubmit="return false"><input name="email"><input type="password" name="pass"><button id="loginbtn" onclick="localStorage.setItem(\'li\',\'1\');if(MODE==\'home\')location.assign(\'/\');else render()">Log in</button></form>';return}
+ if(MODE=='home'&&!/^\/messages/.test(location.pathname)){a.innerHTML='<h1>Home feed</h1>';return}
+ if(MODE=='noanchor')return renderNA();
+ if(MODE=='pin'){a.innerHTML='<div role="dialog">Enter your PIN to restore your chats<input type="password"></div>';return}
+ if(MODE=='broken'){a.innerHTML='<div>Something went wrong</div>';return}
+ const t=tid(),d=DB[t];
+ a.innerHTML='<div style="display:flex"><nav role="navigation">'+Object.keys(DB).map(k=>MODE=='abs'?`<a href="http://localhost:18765/messages/e2ee/t/${k}/"><div><span dir="auto">${DB[k].name}</span></div><div><span dir="auto">${esc(prev(DB[k]))}</span><span dir="auto">·</span><span dir="auto">5m</span></div></a>`:`<a href="/messages/t/${k}"><span>${DB[k].name}</span><span>${esc(prev(DB[k]))}</span><span>2m</span></a>`).join('')+'</nav><main role="main">'+(d?'<div id="rows">'+d.msgs.map(m=>m.length==1?`<div role="row"><div dir="auto">${m[0]}</div></div>`:`<div role="row" class="${m[0]=='m'?'me':''}"><div role="gridcell"><div dir="auto" class="b">${esc(m[1])}</div></div></div>`).join('')+'</div>'+(window.__nobox?'':'<div id="box" role="textbox" contenteditable="true" aria-label="Message"></div>'):'<p>Select a chat</p>')+'</main></div>';
+ document.querySelectorAll('nav a').forEach(x=>x.onclick=e=>{e.preventDefault();history.pushState({},'',new URL(x.href).pathname);render()});
+ const box=document.getElementById('box');if(box)box.addEventListener('keydown',e=>{if(e.key=='Enter'&&!e.shiftKey){e.preventDefault();const v=box.innerText.trim();if(!v)return;window.__sent.push(v);DB[t].msgs.push(['m',v]);render()}});}
+const LONG=[];for(let i=1;i<=60;i++){if(i%15==0)LONG.push(['s','Dec '+i+', 2026, 7:50 PM']);LONG.push([i%3==0?'m':'t',i%7==0?'ok':'msg '+i])}
+let win={from:LONG.length-20,to:LONG.length};                                  // Facebook only keeps ~20-40 messages in the page
+const NA={n1:{name:'Dana Nolink',msgs:[['s','Dec 15, 2026, 7:50 PM'],['t','Hi from Dana'],['m','Hello Dana'],['s','Sent on November 3, 2026 at 8:00 PM'],['t','Lunch tomorrow?'],['s','Tuesday 7:50 PM'],['s','Today at 7:50 PM'],['s','12/15/26, 7:50 PM'],['t','5 pm'],['m','10'],['t','Saturday works'],['r','Dana replied to you'],['q','Hello Dana'],['t','Yes after five'],['r','You replied to yourself'],['q','10'],['m','ten again'],['r','Dana reacted ❤️ to your message'],['r','Dana sent a photo']]},n2:{name:'Eli Nolink',msgs:[['t','Eli here']]},n3:{name:'Long Larry',long:1,msgs:LONG},n4:{name:'Weekend Crew',msgs:[['t','group hello'],['m','hi crew']]}};let curNA=null;
+const AV='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+const rowsHtml=list=>list.map(m=>m[0]=='s'||m[0]=='r'?`<div style="text-align:center"><div dir="auto">${m[1]}</div></div>`:`<div style="display:flex;justify-content:${m[0]=='m'?'flex-end':'flex-start'};${m[0]=='q'?'opacity:.6':''}"><div dir="auto" style="background:#eee;padding:4px 8px">${esc(m[1])}</div></div>`).join('');
+function renderNA(){const a=document.getElementById('app'),d=NA[curNA],dr=NA[window.__rowsOf||curNA]||d,pv=x=>{const m=x.msgs.filter(y=>!['s','r','q'].includes(y[0])).pop();return(m[0]=='m'?'You: ':'')+m[1]};
+ a.innerHTML=`<div style="display:flex"><a href="/">Facebook</a><a href="/watch">Watch</a><div role="navigation" aria-label="Thread list" style="width:280px"><div role="tablist"><div role="tab" tabindex="0"><span dir="auto">Unread</span></div></div><div role="button" tabindex="0"><span dir="auto">Message requests</span></div>${Object.keys(NA).map(k=>`<div role="button" tabindex="0" data-k="${k}"><img alt="" width="40" height="40" src="${AV}"><div>${k=='n4'?`<span dir="auto"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Group chat: </span>${NA[k].name}<span style="display:none">${NA[k].name}</span></span>`:`<span dir="auto">${NA[k].name}</span>`}<span dir="auto">${esc(pv(NA[k]))}</span><span dir="auto">3m</span></div></div>`).join('')}</div><div role="main" style="flex:1">${d?`<div><span>${d.name}</span><span dir="auto">Active now</span></div><div id="sc" style="height:300px;overflow:auto">${rowsHtml(dr.long?dr.msgs.slice(win.from,win.to):dr.msgs)}</div><div id="box" role="textbox" contenteditable="true" aria-label="Message" style="border:1px solid #888;margin:8px;min-height:30px"></div>`:'<p>Select a chat</p>'}</div></div>`;
+ a.querySelectorAll('[data-k]').forEach(x=>x.addEventListener('click',()=>{const k=x.dataset.k;history.pushState({},'','/messages/t/'+({n1:9001,n2:9002,n3:9003,n4:9004}[k])+'/');if(!window.__freeze){if(window.__stale){const prev=curNA;curNA=k;window.__rowsOf=prev;renderNA();setTimeout(()=>{window.__rowsOf=null;renderNA()},900)}else setTimeout(()=>{curNA=k;renderNA()},500)}}));
+ const sc=document.getElementById('sc');if(sc){sc.scrollTop=sc.scrollHeight;if(d.long)sc.addEventListener('scroll',()=>{   // virtualised list: load above when at the top, unload far messages
+   const paint=()=>{sc.innerHTML=rowsHtml(d.msgs.slice(win.from,win.to))};
+   if(sc.scrollTop<=2&&win.from>0){win.from=Math.max(0,win.from-20);if(win.to-win.from>40)win.to=win.from+40;paint();sc.scrollTop=100}
+   else if(sc.scrollTop+sc.clientHeight>=sc.scrollHeight-2&&win.to<d.msgs.length){win.to=Math.min(d.msgs.length,win.to+20);if(win.to-win.from>40)win.from=win.to-40;paint();sc.scrollTop=sc.scrollHeight}})}
+ const box=document.getElementById('box');if(box)box.addEventListener('keydown',e=>{if(e.key=='Enter'&&!e.shiftKey&&e.isTrusted){e.preventDefault();const v=box.innerText.trim();if(!v)return;window.__sent.push(v);NA[curNA].msgs.push(['m',v]);renderNA()}})}
+window.__incomingLong=t=>{NA.n3.msgs.push(['t',t]);win.to=NA.n3.msgs.length;win.from=Math.max(win.from,win.to-40);if(curNA=='n3')renderNA()};
+window.__incoming=(k,txt)=>{DB[k].msgs.push(['t',txt]);render()};window.__breakBox=()=>{window.__nobox=1;render()};
+window.addEventListener('popstate',render);render();
+console.error('mock boom');fetch('/__fail').catch(()=>{});try{Notification.requestPermission()}catch(e){}
+</script>
